@@ -63,12 +63,20 @@ jobs:
         run: |
           for crate in $CRATES_IN_ORDER; do
             VERSION=$(echo "$CRATE_VERSIONS" | jq -r --arg c "$crate" '.[$c]')
-            if curl -sL -H "User-Agent: $USER_AGENT" \
-              "https://crates.io/api/v1/crates/$crate" \
-              | jq -e --arg v "$VERSION" '(.versions // []) | any(.num == $v)' > /dev/null 2>&1; then
-              echo "$crate v$VERSION already published, skipping"
+            if STATUS=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+              --head -H "User-Agent: $USER_AGENT" \
+              "https://static.crates.io/crates/$crate/$crate-$VERSION.crate"); then
+              if [ "$STATUS" = 200 ]; then
+                echo "$crate v$VERSION already published, skipping"
+              elif [ "$STATUS" = 404 ]; then
+                cargo publish -p "$crate"
+              else
+                echo "Unexpected status $STATUS checking $crate v$VERSION" >&2
+                exit 1
+              fi
             else
-              cargo publish -p "$crate"
+              echo "Failed to check whether $crate v$VERSION is published" >&2
+              exit 1
             fi
           done
 
