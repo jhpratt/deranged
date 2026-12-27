@@ -934,6 +934,17 @@ macro_rules! impl_ranged {
             }
 
             if_signed! { $is_signed
+                /// Returns the sign of this value as `-1`, `0`, or `1`.
+                ///
+                /// The result has range `-1..=1` even when the input range excludes
+                /// one or more of these values.
+                #[must_use = "this returns the result of the operation, without modifying the original"]
+                #[inline]
+                pub const fn signum(self) -> $type<-1, 1> {
+                    // Safety: The primitive signum always returns -1, 0, or 1.
+                    unsafe { $type::new_unchecked(self.get().signum()) }
+                }
+
                 /// Returns `true` if the number is positive and `false` if the number is zero or
                 /// negative.
                 #[inline]

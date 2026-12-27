@@ -429,6 +429,14 @@ macro_rules! tests {
         })*}
 
         #[test]
+        fn signum() { $(if_signed! { $signed
+            let negative: $t<-1, 1> = $t::<-10, -5>::MIN.signum();
+            assert_eq!(negative.get(), -1);
+            assert_eq!($t::<0, 0>::MIN.signum().get(), 0);
+            assert_eq!($t::<5, 10>::MAX.signum().get(), 1);
+        })*}
+
+        #[test]
         fn abs() { $(if_signed! { $signed
             assert_eq!($t::<-5, 10>::MIN.abs().get(), 5);
         })*}
